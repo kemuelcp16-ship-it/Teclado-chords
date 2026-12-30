@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111018"><title>Dicionário de Acordes – Piano</title>
+<style>
+:root{color-scheme:dark;--bg:#111018;--panel:#1c1a27;--line:#393548;--purple:#b69cff;--text:#f7f4ff;--muted:#aaa4b8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,Arial,sans-serif;padding:16px;max-width:760px;margin:auto}
+header{display:flex;align-items:center;gap:12px;margin:4px 0 18px}header .logo{font-size:34px}h1{font-size:21px;margin:0}header p{margin:3px 0;color:var(--muted);font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:7px;overflow:auto;margin:14px 0}.tab,button,select{font:inherit}.tab,button{border:1px solid var(--line);background:#292637;color:var(--text);border-radius:10px;padding:11px}.tab.active,.primary,.selected{background:var(--purple);color:#171321;border-color:var(--purple);font-weight:750}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px}select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#292637;color:white}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.primary{width:100%;margin-top:12px}
+.keybed{height:170px;display:flex;position:relative;margin:10px 0 4px;touch-action:manipulation}
+.white{flex:1;min-width:0;border-radius:0 0 7px 7px;background:#f8f7fb;color:#191622;border:1px solid #aaa;display:flex;align-items:end;justify-content:center;padding-bottom:9px;font-weight:700;font-size:11px}
+.white.on{background:#c4adff}.black{position:absolute;top:0;height:62%;width:5.3%;transform:translateX(-50%);z-index:2;border-radius:0 0 5px 5px;background:#08070d;border:1px solid #555;color:white;font-size:9px;display:flex;align-items:end;justify-content:center;padding-bottom:5px}
+.black.on{background:#8058d5}.notechips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chip{background:#292637;border:1px solid var(--line);border-radius:9px;padding:9px 12px}.chip b{color:var(--purple)}
+.inv{display:flex;gap:6px}.inv button{flex:1;font-size:11px;padding:10px 4px}.result{background:#13111b;border-radius:12px;padding:12px;margin-top:12px}.result strong{font-size:20px}.status{color:var(--purple);font-size:12px;min-height:18px}
+.hidden{display:none!important}.tag{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:5px 9px;color:var(--purple);font-size:11px;margin:2px}
+</style></head>
+<body>
+<header><div class="logo">🎹</div><div><h1>Dicionário de Acordes</h1><p>Piano virtual • do básico ao avançado • offline</p></div></header>
+<section class="panel"><h2>Teclado virtual · duas oitavas</h2><div class="muted">Dó 3 a Si 4 — toque nas teclas para ouvir.</div><div id="keyboard" class="keybed"></div><div class="status" id="status">Pronto para tocar.</div><button id="clear">Limpar destaque</button></section>
+<nav class="tabs"><button class="tab active" data-tab="beginner">🌱 Iniciante</button><button class="tab" data-tab="dictionary">📚 Dicionário</button><button class="tab" data-tab="study">🎼 Estudar acordes</button></nav>
+<section class="panel" id="beginner"><h2>Aprenda as tríades</h2><label>Tom</label><select id="broot"></select><label>Tipo</label><select id="btype"><option value="maj">Maior</option><option value="min">Menor</option><option value="dim">Diminuta</option><option value="aug">Aumentada</option></select><label>Posição</label><div class="inv" id="binv"><button class="selected" data-i="0">Fundamental</button><button data-i="1">1ª inversão</button><button data-i="2">2ª inversão</button></div><div id="bres" class="result"></div><button class="primary" id="bplay">▶ Tocar acorde</button></section>
+<section class="panel hidden" id="dictionary"><h2>Dicionário completo</h2><label>Nível</label><select id="level"><option value="basic">Básico</option><option value="mid">Intermediário</option><option value="advanced">Avançado</option></select><label>Tom</label><select id="droot"></select><label>Tipo de acorde</label><select id="dtype"></select><label>Inversão</label><select id="dinv"></select><div id="dres" class="result"></div><button class="primary" id="dplay">▶ Ouvir acorde</button><div id="typeList" style="margin-top:12px"></div></section>
+<section class="panel hidden" id="study"><h2>Estudar acordes: entenda a fórmula</h2><p class="muted">A fórmula mostra quantos semitons separam cada nota da fundamental. Exemplo: maior = 0, 4 e 7 semitons. Em Dó, isso forma Dó–Mi–Sol.</p><div id="studylist"></div><div class="result" id="studyinfo">Escolha um tipo de acorde para ver sua fórmula e um exemplo em Dó.</div></section>
+<p class="muted" style="text-align:center">Dicionário musical • feito para estudar e praticar.</p>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), names=['Dó','Dó#','Ré','Ré#','Mi','Fá','Fá#','Sol','Sol#','Lá','Lá#','Si'];
+const whitePC=[0,2,4,5,7,9,11], semis=['1','b2','2','b3','3','4','b5','5','#5','6','b7','7','b9','9','#9','10','11','#11','5','b13','13'];
+const types={
+maj:['Maior','',[0,4,7],'basic'],min:['Menor','m',[0,3,7],'basic'],dim:['Diminuta','dim',[0,3,6],'basic'],aug:['Aumentada','aug',[0,4,8],'basic'],sus2:['Suspensa 2','sus2',[0,2,7],'basic'],sus4:['Suspensa 4','sus4',[0,5,7],'basic'],
+six:['Maior com sexta','6',[0,4,7,9],'mid'],m6:['Menor com sexta','m6',[0,3,7,9],'mid'],seven:['Sétima dominante','7',[0,4,7,10],'mid'],maj7:['Sétima maior','maj7',[0,4,7,11],'mid'],m7:['Menor com sétima','m7',[0,3,7,10],'mid'],m7b5:['Meio diminuto','m7(b5)',[0,3,6,10],'mid'],dim7:['Sétima diminuta','dim7',[0,3,6,9],'mid'],add9:['Adiciona nona','add9',[0,4,7,14],'mid'],
+nine:['Nona dominante','9',[0,4,7,10,14],'advanced'],maj9:['Nona maior','maj9',[0,4,7,11,14],'advanced'],m9:['Nona menor','m9',[0,3,7,10,14],'advanced'],eleven:['Décima primeira','11',[0,4,7,10,14,17],'advanced'],thirteen:['Décima terceira','13',[0,4,7,10,14,17,21],'advanced'],b9:['Sétima com nona bemol','7(b9)',[0,4,7,10,13],'advanced'],sharp5:['Sétima com quinta aumentada','7(#5)',[0,4,8,10],'advanced'],flat5:['Sétima com quinta bemol','7(b5)',[0,4,6,10],'advanced']
+};
+let audio=null,binv=0,last=[];
+function play(n,delay=0,dur=.8){audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();let o=audio.createOscillator(),g=audio.createGain();o.type='triangle';o.frequency.value=440*2**((n-69)/12);g.gain.setValueAtTime(.0001,audio.currentTime+delay);g.gain.exponentialRampToValueAtTime(.15,audio.currentTime+delay+.025);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+delay+dur);o.connect(g);g.connect(audio.destination);o.start(audio.currentTime+delay);o.stop(audio.currentTime+delay+dur+.03)}
+function pitches(root,key,inv){let a=types[key][2].map(x=>48+root+x).sort((x,y)=>x-y);for(let i=0;i<inv;i++)a.push(a.shift()+12);return a}
+function note(n){return names[n%12]}
+function piano(){let el=$('keyboard'),wh=[];for(let n=48;n<72;n++)if(whitePC.includes(n%12)){let b=document.createElement('button');b.className='white';b.textContent=note(n);b.dataset.n=n;el.append(b);wh.push({n,b})}
+for(let oct=0;oct<2;oct++)for(let pc of [1,3,6,8,10]){let n=48+oct*12+pc,idx=wh.findIndex(x=>x.n===n-1),b=document.createElement('button');b.className='black';b.textContent=note(n);b.dataset.n=n;b.style.left=((idx+1)/wh.length*100)+'%';el.append(b)}
+el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{play(+b.dataset.n);$('status').textContent='Tocando '+note(+b.dataset.n);b.classList.add('on');setTimeout(()=>b.classList.remove('on'),350)}))}
+function light(a){last=a;$('keyboard').querySelectorAll('button').forEach(b=>b.classList.toggle('on',a.some(n=>n===+b.dataset.n)))}
+function show(id,r,k,i){let a=pitches(r,k,i),t=types[k];$(id).innerHTML='<div class="muted">ACORDE</div><strong>'+names[r]+' '+t[1]+'</strong><div class="muted">'+(i?' '+i+'ª inversão':'posição fundamental')+'</div><div class="notechips">'+a.map(n=>'<span class="chip"><b>'+note(n)+'</b><br><small class="muted">oitava '+(Math.floor(n/12)-1)+'</small></span>').join('')+'</div><div>Notas: <b>'+a.map(note).join(' – ')+'</b></div>';light(a);return a}
+function playChord(a){a.forEach((n,i)=>play(n,i*.32));let d=a.length*.32+.18;a.forEach(n=>play(n,d,1));$('status').textContent='Acorde reproduzido: '+a.map(note).join(' – ')}
+function roots(id){$(id).innerHTML=names.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')}
+function beginner(){return show('bres',+$('broot').value,$('btype').value,binv)}
+function typesFor(){let lev=$('level').value,keys=Object.keys(types).filter(k=>types[k][3]===lev);$('dtype').innerHTML=keys.map(k=>'<option value="'+k+'">'+types[k][0]+' ('+(types[k][1]||'maior')+')</option>').join('');$('typeList').innerHTML=keys.map(k=>'<span class="tag">'+(types[k][1]||'Maior')+'</span>').join('')}
+function dictionary(){let k=$('dtype').value,inv=+$('dinv').value;return show('dres',+$('droot').value,k,inv)}
+function invOptions(){let n=types[$('dtype').value][2].length;$('dinv').innerHTML=Array.from({length:n},(_,i)=>'<option value="'+i+'">'+(i?' '+i+'ª inversão':'Posição fundamental')+'</option>').join('')}
+roots('broot');roots('droot');piano();typesFor();invOptions();beginner();dictionary();
+$('broot').onchange=beginner;$('btype').onchange=()=>{binv=0;$('binv').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('selected',i===0));beginner()};
+$('binv').querySelectorAll('button').forEach(b=>b.onclick=()=>{binv=+b.dataset.i;$('binv').querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));beginner()});
+$('bplay').onclick=()=>playChord(beginner());$('level').onchange=()=>{typesFor();invOptions();dictionary()};$('droot').onchange=dictionary;$('dtype').onchange=()=>{invOptions();dictionary()};$('dinv').onchange=dictionary;$('dplay').onclick=()=>playChord(dictionary());
+$('clear').onclick=()=>{light([]);$('status').textContent='Destaques removidos.'};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['beginner','dictionary','study'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))});
+$('studylist').innerHTML=Object.keys(types).map(k=>'<button style="margin:3px" data-k="'+k+'">'+types[k][0]+'</button>').join('');
+$('studylist').querySelectorAll('button').forEach(b=>b.onclick=()=>{let t=types[b.dataset.k],a=pitches(0,b.dataset.k,0);$('studyinfo').innerHTML='<b>'+t[0]+' ('+(t[1]||'maior')+')</b><p>Fórmula em semitons: <b>'+t[2].join(' – ')+'</b></p><p>Exemplo em Dó: <b>'+a.map(note).join(' – ')+'</b></p><button class="primary" id="studyplay">▶ Ouvir exemplo</button>';$('studyplay').onclick=()=>playChord(a)});
+})();
+</script></body></html>
